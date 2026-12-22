@@ -20,6 +20,7 @@ FONDOS = ["🟣 Morado", "🌸 Rosa", "🔵 Azul", "🟢 Verde", "🟠 Naranja",
 DEFAULT_BG = int(os.environ.get("DEFAULT_BG", "0"))  # fondo por defecto (0 a 7); se puede cambiar en Railway
 TEMAS = {"light": "☀️ Claro", "dark": "🌙 Oscuro"}
 DEFAULT_THEME = os.environ.get("DEFAULT_THEME", "light")  # light u dark
+DEFAULT_CLEAN = os.environ.get("DEFAULT_CLEAN", "0").lower() in ("1", "true", "si", "sí", "yes")  # modo limpio por defecto
 # Modo webhook (Telegram avisa al bot cuando hay un mensaje, y Railway lo despierta si dormía).
 # Si no hay dominio público, usa el modo normal (polling), por ejemplo en tu PC.
 DOMAIN = os.environ.get("RAILWAY_PUBLIC_DOMAIN") or os.environ.get("WEBHOOK_DOMAIN")
@@ -80,7 +81,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def limpio(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    ctx.chat_data["clean"] = not ctx.chat_data.get("clean", False)
+    ctx.chat_data["clean"] = not ctx.chat_data.get("clean", DEFAULT_CLEAN)
     await update.message.reply_text("Modo limpio: " + ("activado ✅" if ctx.chat_data["clean"] else "desactivado"))
 
 
@@ -123,7 +124,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             d = await fetch_tweet(m.group(1))
             if not d:
                 return await wait.edit_text("No pude leer ese tweet (borrado, privado o el servicio no responde).")
-            d["clean"] = ctx.chat_data.get("clean", False)
+            d["clean"] = ctx.chat_data.get("clean", DEFAULT_CLEAN)
             d["bg"] = ctx.chat_data.get("bg", DEFAULT_BG)
             d["theme"] = ctx.chat_data.get("theme", DEFAULT_THEME)
             # Se abre el navegador solo mientras se genera la imagen (ahorra memoria en hostings gratis)
