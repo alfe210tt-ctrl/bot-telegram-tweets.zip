@@ -1,6 +1,6 @@
 """Bot de Telegram: pega un link de X/Twitter y devuelve la imagen del tweet con fondo.
 Uso:  TELEGRAM_BOT_TOKEN=xxxx python bot.py"""
-import asyncio, base64, logging, os, re
+import asyncio, base64, hashlib, logging, os, re
 from datetime import datetime
 
 import httpx
@@ -20,6 +20,12 @@ FONDOS = ["🟣 Morado", "🌸 Rosa", "🔵 Azul", "🟢 Verde", "🟠 Naranja",
 DEFAULT_BG = int(os.environ.get("DEFAULT_BG", "0"))  # fondo por defecto (0 a 7); se puede cambiar en Railway
 TEMAS = {"light": "☀️ Claro", "dark": "🌙 Oscuro"}
 DEFAULT_THEME = os.environ.get("DEFAULT_THEME", "light")  # light u dark
+# Modo webhook (Telegram avisa al bot cuando hay un mensaje, y Railway lo despierta si dormía).
+# Si no hay dominio público, usa el modo normal (polling), por ejemplo en tu PC.
+DOMAIN = os.environ.get("RAILWAY_PUBLIC_DOMAIN") or os.environ.get("WEBHOOK_DOMAIN")
+PORT = int(os.environ.get("PORT", "8080"))
+_h = hashlib.sha256(TOKEN.encode()).hexdigest()
+WEBHOOK_PATH, WEBHOOK_SECRET = _h[:32], _h[32:]
 sem = asyncio.Semaphore(2)  # máximo 2 imágenes a la vez
 
 
@@ -151,4 +157,10 @@ if __name__ == "__main__":
     app.add_handler(CallbackQueryHandler(on_theme, pattern=r"^th:(light|dark)$"))
     app.add_handler(CallbackQueryHandler(on_bg, pattern=r"^bg:\d$"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
-    app.run_polling()
+    if DOMAIN:
+        app.run_webhook(
+            listen="0.0.0.0", port=PORT, url_path=WEBHOOK_PATH,
+            webhook_url=f"https://{DOMAIN}/{WEBHOOK_PATH}", secret_token=WEBHOOK_SECRET,
+        )
+    else:
+        app.run_polling()
